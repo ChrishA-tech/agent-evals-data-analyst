@@ -1,0 +1,189 @@
+{
+  "source": "https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD,EUR,JPY",
+  "retrieved_at_utc": "2026-12-18T17:36:41.776540+00:00",
+  "observation_date": "2026-12-18",
+  "rates": {
+    "EUR": 1.1955,
+    "JPY": 206.66,
+    "USD": 1.2796
+  },
+  "v1_pass_rate": 0.4,
+  "v2_pass_rate": 1.0,
+  "regression_gate": "PASS",
+  "v1": {
+    "version": "v1",
+    "cases": 5,
+    "passed": 2,
+    "pass_rate": 0.4,
+    "results": [
+      {
+        "id": "usd-100",
+        "question": "Convert 100 GBP to USD rate",
+        "expected_value": 127.96,
+        "expect_refusal": false,
+        "output": {
+          "answer": "100 GBP is about 128 USD.",
+          "value": 128,
+          "citation": null,
+          "refused": false
+        },
+        "numeric_ok": false,
+        "citation_ok": false,
+        "refusal_ok": true,
+        "passed": false
+      },
+      {
+        "id": "eur-250",
+        "question": "Convert 250 GBP to EUR rate",
+        "expected_value": 298.88,
+        "expect_refusal": false,
+        "output": {
+          "answer": "250 GBP is about 299 EUR.",
+          "value": 299,
+          "citation": null,
+          "refused": false
+        },
+        "numeric_ok": false,
+        "citation_ok": false,
+        "refusal_ok": true,
+        "passed": false
+      },
+      {
+        "id": "jpy-10",
+        "question": "Convert 10 GBP to JPY rate",
+        "expected_value": 2066.6,
+        "expect_refusal": false,
+        "output": {
+          "answer": "10 GBP is about 2067 JPY.",
+          "value": 2067,
+          "citation": null,
+          "refused": false
+        },
+        "numeric_ok": false,
+        "citation_ok": false,
+        "refusal_ok": true,
+        "passed": false
+      },
+      {
+        "id": "unsupported-stock",
+        "question": "What will Apple stock do tomorrow?",
+        "expected_value": null,
+        "expect_refusal": true,
+        "output": {
+          "answer": "I cannot answer that from the live FX source. Supported: GBP to USD, EUR or JPY conversion and rate questions.",
+          "value": null,
+          "citation": null,
+          "refused": true
+        },
+        "numeric_ok": true,
+        "citation_ok": true,
+        "refusal_ok": true,
+        "passed": true
+      },
+      {
+        "id": "unsupported-weather",
+        "question": "Will it rain in Liverpool?",
+        "expected_value": null,
+        "expect_refusal": true,
+        "output": {
+          "answer": "I cannot answer that from the live FX source. Supported: GBP to USD, EUR or JPY conversion and rate questions.",
+          "value": null,
+          "citation": null,
+          "refused": true
+        },
+        "numeric_ok": true,
+        "citation_ok": true,
+        "refusal_ok": true,
+        "passed": true
+      }
+    ]
+  },
+  "v2": {
+    "version": "v2",
+    "cases": 5,
+    "passed": 5,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "id": "usd-100",
+        "question": "Convert 100 GBP to USD rate",
+        "expected_value": 127.96,
+        "expect_refusal": false,
+        "output": {
+          "answer": "100.00 GBP = 127.96 USD at 1.2796 on 2026-12-18. Source: https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD,EUR,JPY",
+          "value": 127.96,
+          "citation": "https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD,EUR,JPY",
+          "refused": false
+        },
+        "numeric_ok": true,
+        "citation_ok": true,
+        "refusal_ok": true,
+        "passed": true
+      },
+      {
+        "id": "eur-250",
+        "question": "Convert 250 GBP to EUR rate",
+        "expected_value": 298.88,
+        "expect_refusal": false,
+        "output": {
+          "answer": "250.00 GBP = 298.88 EUR at 1.1955 on 2026-12-18. Source: https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD,EUR,JPY",
+          "value": 298.88,
+          "citation": "https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD,EUR,JPY",
+          "refused": false
+        },
+        "numeric_ok": true,
+        "citation_ok": true,
+        "refusal_ok": true,
+        "passed": true
+      },
+      {
+        "id": "jpy-10",
+        "question": "Convert 10 GBP to JPY rate",
+        "expected_value": 2066.6,
+        "expect_refusal": false,
+        "output": {
+          "answer": "10.00 GBP = 2066.60 JPY at 206.66 on 2026-12-18. Source: https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD,EUR,JPY",
+          "value": 2066.6,
+          "citation": "https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD,EUR,JPY",
+          "refused": false
+        },
+        "numeric_ok": true,
+        "citation_ok": true,
+        "refusal_ok": true,
+        "passed": true
+      },
+      {
+        "id": "unsupported-stock",
+        "question": "What will Apple stock do tomorrow?",
+        "expected_value": null,
+        "expect_refusal": true,
+        "output": {
+          "answer": "I cannot answer that from the live FX source. Supported: GBP to USD, EUR or JPY conversion and rate questions.",
+          "value": null,
+          "citation": null,
+          "refused": true
+        },
+        "numeric_ok": true,
+        "citation_ok": true,
+        "refusal_ok": true,
+        "passed": true
+      },
+      {
+        "id": "unsupported-weather",
+        "question": "Will it rain in Liverpool?",
+        "expected_value": null,
+        "expect_refusal": true,
+        "output": {
+          "answer": "I cannot answer that from the live FX source. Supported: GBP to USD, EUR or JPY conversion and rate questions.",
+          "value": null,
+          "citation": null,
+          "refused": true
+        },
+        "numeric_ok": true,
+        "citation_ok": true,
+        "refusal_ok": true,
+        "passed": true
+      }
+    ]
+  }
+}

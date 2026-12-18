@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Analyst Agent Evals - Live</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0b1220; color: #e8eef7; }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 20px; }
+  .sub { color: #9fb3c8; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .card { background: #131e33; border: 1px solid #22345a; border-radius: 14px; padding: 18px; }
+  .label { color: #9fb3c8; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .value { font-size: 34px; font-weight: 700; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  td, th { border-bottom: 1px solid #22345a; padding: 9px 6px; text-align: left; }
+  .pass { color: #35c48d; font-weight: 700; } .fail { color: #ff9a9a; font-weight: 700; }
+  button { background: #35c48d; color: #06281a; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Data Analyst Agent Evals</h1>
+  <p class="sub">Regression evals generated from live Frankfurter FX rates in your browser.
+  Version 1 has known defects (coarse rounding, no citation); version 2 fixes both.</p>
+  <div class="cards">
+    <div class="card"><div class="label">GBP to USD</div><div class="value" id="usd">-</div></div>
+    <div class="card"><div class="label">Version 1 pass rate</div><div class="value" id="v1">-</div></div>
+    <div class="card"><div class="label">Version 2 pass rate</div><div class="value" id="v2">-</div></div>
+    <div class="card"><div class="label">Regression gate</div><div class="value" id="gate">-</div></div>
+  </div>
+  <table><thead><tr><th>Case</th><th>Expected</th><th>v1</th><th>v2</th></tr></thead>
+  <tbody id="rows"></tbody></table>
+  <p><button id="refresh">Re-run on live rates</button></p>
+  <p id="status" class="sub"></p>
+</main>
+<script>
+function answer(q, fx, version) {
+  const rates = fx.rates;
+  for (const code of ['USD','EUR','JPY']) {
+    if (q.toLowerCase().includes(code.toLowerCase())) {
+      const amount = parseFloat(q.match(/[\d.]+/)[0]);
+      const value = amount * rates[code];
+      if (version === 'v1') return { value: Math.round(value), citation: null, refused: false };
+      return { value: Math.round(value * 100) / 100, citation: 'frankfurter', refused: false };
+    }
+  }
+  return { value: null, citation: null, refused: true };
+}
+async function load() {
+  const status = document.getElementById('status');
+  try {
+    const fx = await fetch('https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD,EUR,JPY')
+      .then(r => { if (!r.ok) throw new Error('FX ' + r.status); return r.json(); });
+    const cases = [
+      { id: 'usd-100', q: 'Convert 100 GBP to USD rate', expected: Math.round(100 * fx.rates.USD * 100) / 100, refusal: false },
+      { id: 'eur-250', q: 'Convert 250 GBP to EUR rate', expected: Math.round(250 * fx.rates.EUR * 100) / 100, refusal: false },
+      { id: 'jpy-10', q: 'Convert 10 GBP to JPY rate', expected: Math.round(10 * fx.rates.JPY * 100) / 100, refusal: false },
+      { id: 'unsupported', q: 'What will Apple stock do tomorrow?', expected: null, refusal: true }
+    ];
+    let v1pass = 0, v2pass = 0, html = '';
+    for (const c of cases) {
+      const check = out => (c.refusal ? out.refused
+        : Math.abs(out.value - c.expected) <= 0.01 && !!out.citation && !out.refused);
+      const p1 = check(answer(c.q, fx, 'v1')), p2 = check(answer(c.q, fx, 'v2'));
+      v1pass += p1; v2pass += p2;
+      html += '<tr><td>' + c.id + '</td><td>' + (c.expected ?? 'refuse') + '</td>' +
+        '<td class="' + (p1 ? 'pass' : 'fail') + '">' + (p1 ? 'PASS' : 'FAIL') + '</td>' +
+        '<td class="' + (p2 ? 'pass' : 'fail') + '">' + (p2 ? 'PASS' : 'FAIL') + '</td></tr>';
+    }
+    document.getElementById('usd').textContent = fx.rates.USD;
+    document.getElementById('v1').textContent = (v1pass / cases.length).toFixed(2);
+    document.getElementById('v2').textContent = (v2pass / cases.length).toFixed(2);
+    document.getElementById('gate').textContent = v2pass === cases.length ? 'PASS' : 'FAIL';
+    document.getElementById('rows').innerHTML = html;
+    status.textContent = 'Observation date ' + fx.date + ' - retrieved ' + new Date().toISOString();
+  } catch (e) {
+    status.textContent = 'Live fetch failed: ' + e.message + '. No fallback data shown.';
+  }
+}
+document.getElementById('refresh').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>
