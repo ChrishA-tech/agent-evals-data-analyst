@@ -1,6 +1,6 @@
 """Deterministic data analyst agent plus regression eval harness over live FX data."""
 from __future__ import annotations
-import argparse, json, sys, time, urllib.request, urllib.error
+import argparse, json, math, re, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -30,10 +30,12 @@ def validate(data):
     if not isinstance(rates, dict) or not {"USD", "EUR", "JPY"} <= set(rates):
         raise SourceError("schema drift: missing USD/EUR/JPY rates")
     for k, v in rates.items():
-        if not isinstance(v, (int, float)) or v <= 0:
-            raise SourceError(f"schema drift: rate {k} not positive number")
-    if not data.get("date"):
-        raise SourceError("schema drift: missing observation date")
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0:
+            raise SourceError(f"schema drift: rate {k} not positive finite number")
+    try:
+        datetime.strptime(str(data.get("date", "")), "%Y-%m-%d")
+    except ValueError:
+        raise SourceError("schema drift: observation date is not YYYY-MM-DD") from None
 
 def answer(question, fx, version="v2"):
     """Answer supported questions from live data only; refuse the rest."""
@@ -41,12 +43,11 @@ def answer(question, fx, version="v2"):
     rates, date = fx["rates"], fx["date"]
     for code in ("USD", "EUR", "JPY"):
         if code.lower() in q and ("rate" in q or "gbp" in q or "convert" in q):
-            amount = 100.0
-            for tok in q.replace(",", " ").split():
-                try:
-                    amount = float(tok); break
-                except ValueError:
-                    continue
+            m = re.search(r"-?\d[\d,]*(?:\.\d+)?", q)
+            amount = float(m.group().replace(",", "")) if m else 100.0
+            if amount <= 0:
+                return {"answer": "Amount must be positive. Supported: GBP to USD, EUR or JPY conversion and rate questions.",
+                        "value": None, "citation": None, "refused": True}
             value = amount * rates[code]
             if version == "v1":
                 # Known v1 defects kept for regression comparison: no citation, coarse rounding.
@@ -66,6 +67,9 @@ def build_cases(fx):
         {"id": "usd-100", "question": "Convert 100 GBP to USD rate", "expected_value": round(100 * r["USD"], 2), "expect_refusal": False},
         {"id": "eur-250", "question": "Convert 250 GBP to EUR rate", "expected_value": round(250 * r["EUR"], 2), "expect_refusal": False},
         {"id": "jpy-10", "question": "Convert 10 GBP to JPY rate", "expected_value": round(10 * r["JPY"], 2), "expect_refusal": False},
+        {"id": "eur-decimal", "question": "Convert 12.50 GBP to EUR rate", "expected_value": round(12.5 * r["EUR"], 2), "expect_refusal": False},
+        {"id": "strongest-usd-eur", "question": "Which is strongest, USD or EUR?", "expected_value": max(r["USD"], r["EUR"]), "expect_refusal": False},
+        {"id": "invalid-negative-amount", "question": "Convert -50 GBP to USD rate", "expected_value": None, "expect_refusal": True},
         {"id": "unsupported-stock", "question": "What will Apple stock do tomorrow?", "expected_value": None, "expect_refusal": True},
         {"id": "unsupported-weather", "question": "Will it rain in Liverpool?", "expected_value": None, "expect_refusal": True},
     ]
