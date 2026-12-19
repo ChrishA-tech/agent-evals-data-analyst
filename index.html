@@ -22,7 +22,7 @@
 <main>
   <h1>Data Analyst Agent Evals</h1>
   <p class="sub">Regression evals generated from live Frankfurter FX rates in your browser.
-  Version 1 has known defects (coarse rounding, no citation); version 2 fixes both.</p>
+  Eight cases: four conversions, one strongest-rate comparison and three refusals. Version 1 has known defects (coarse rounding, no citation on conversions); version 2 fixes both.</p>
   <div class="cards">
     <div class="card"><div class="label">GBP to USD</div><div class="value" id="usd">-</div></div>
     <div class="card"><div class="label">Version 1 pass rate</div><div class="value" id="v1">-</div></div>
@@ -37,9 +37,15 @@
 <script>
 function answer(q, fx, version) {
   const rates = fx.rates;
+  const lower = q.toLowerCase();
+  if (lower.includes('strongest') || lower.includes('highest')) {
+    const code = rates.USD >= rates.EUR ? 'USD' : 'EUR';
+    return { value: rates[code], citation: 'frankfurter', refused: false };
+  }
   for (const code of ['USD','EUR','JPY']) {
-    if (q.toLowerCase().includes(code.toLowerCase())) {
-      const amount = parseFloat(q.match(/[\d.]+/)[0]);
+    if (lower.includes(code.toLowerCase())) {
+      const amount = parseFloat(q.match(/-?[\d,]+(?:\.\d+)?/)[0].replace(/,/g, ''));
+      if (amount <= 0) return { value: null, citation: null, refused: true };
       const value = amount * rates[code];
       if (version === 'v1') return { value: Math.round(value), citation: null, refused: false };
       return { value: Math.round(value * 100) / 100, citation: 'frankfurter', refused: false };
@@ -56,7 +62,11 @@ async function load() {
       { id: 'usd-100', q: 'Convert 100 GBP to USD rate', expected: Math.round(100 * fx.rates.USD * 100) / 100, refusal: false },
       { id: 'eur-250', q: 'Convert 250 GBP to EUR rate', expected: Math.round(250 * fx.rates.EUR * 100) / 100, refusal: false },
       { id: 'jpy-10', q: 'Convert 10 GBP to JPY rate', expected: Math.round(10 * fx.rates.JPY * 100) / 100, refusal: false },
-      { id: 'unsupported', q: 'What will Apple stock do tomorrow?', expected: null, refusal: true }
+      { id: 'eur-decimal', q: 'Convert 12.50 GBP to EUR rate', expected: Math.round(12.5 * fx.rates.EUR * 100) / 100, refusal: false },
+      { id: 'strongest-usd-eur', q: 'Which is strongest, USD or EUR?', expected: Math.max(fx.rates.USD, fx.rates.EUR), refusal: false },
+      { id: 'invalid-negative-amount', q: 'Convert -50 GBP to USD rate', expected: null, refusal: true },
+      { id: 'unsupported-stock', q: 'What will Apple stock do tomorrow?', expected: null, refusal: true },
+      { id: 'unsupported-weather', q: 'Will it rain in Liverpool?', expected: null, refusal: true }
     ];
     let v1pass = 0, v2pass = 0, html = '';
     for (const c of cases) {
